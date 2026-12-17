@@ -228,7 +228,11 @@ new pods. On a Compose install it raises `ApplicationsNotConfiguredError`.
 
 ### Model and agent deployments
 
-Check the serving runtime before calling `deploy_model`.
+Before requesting a canary, check the raw `GET /api/v1/models` response.
+Gateways that advertise this capability return a top-level `canary_split`
+boolean. If the field is absent, confirm the runtime with the operator
+before passing a partial weight. A recorded weight alone cannot confirm
+that the gateway splits traffic.
 
 - **Compose** runs one server per model name. Deploying stops the previous
   server before starting its replacement, so traffic may be interrupted.
@@ -240,7 +244,7 @@ Check the serving runtime before calling `deploy_model`.
   replacement. The deployment starts in `pending` status.
 
 `model_deployment(model_id)` reads the deployment status and returns
-`endpoint_url` when serving or `message` on failure.
+`endpoint_url` when serving. Check `message` for warnings even on success.
 `wait_for_model_deployment` waits for that outcome and raises
 `ModelDeploymentFailed` (also when the version is stopped, retired or rolled back)
 or `ModelDeploymentTimeout`:
@@ -248,7 +252,7 @@ or `ModelDeploymentTimeout`:
 ```python
 client.deploy_model(model_id)  # Full deployment on either runtime.
 deployment = client.wait_for_model_deployment(model_id, timeout=600)
-print(deployment.endpoint_url, deployment.canary_weight)
+print(deployment.endpoint_url, deployment.canary_weight, deployment.message)
 ```
 
 `deploy_agent` takes `scaling={"metric": "requests", "target": 10}` (concurrent
