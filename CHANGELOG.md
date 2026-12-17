@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.4](https://github.com/kiongahq/sdk-python/compare/v0.3.3...v0.3.4) (2026-12-17)
+
+
+### Documentation
+
+* **models:** clarify where canary weights split traffic ([1a1969b](https://github.com/kiongahq/sdk-python/commit/1a1969b32bddb0c894116a114e4e7783bf8affce))
+* **models:** distinguish bundled replacement from Kubernetes canaries ([37721b4](https://github.com/kiongahq/sdk-python/commit/37721b47c25196e4211994ff23094810880452da))
+* **models:** show how to verify canary support and read deployment warnings ([7fa7481](https://github.com/kiongahq/sdk-python/commit/7fa7481d4c5cd3f03404ebb2a3d2e9da4e4926fe))
+
 ## [0.3.3](https://github.com/kiongahq/sdk-python/compare/v0.3.2...v0.3.3) (2026-11-24)
 
 
