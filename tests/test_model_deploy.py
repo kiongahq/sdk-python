@@ -43,6 +43,29 @@ def test_deploy_sends_the_canary_weight_and_surfaces_status_and_endpoint():
     assert (deployed.deployment_status, deployed.canary_weight, deployed.serving) == ("pending", 10, False)
 
 
+def test_recorded_weight_and_warning_survive_a_successful_compose_deploy():
+    warning = ("Canary weight recorded only. Bundled serving replaces the server "
+               "for this model name and does not split traffic.")
+    served = model(deployment_status="serving", endpoint_url="http://churn:5001", deployment_message=warning)
+
+    def handler(request, n):
+        if request.method == "POST":
+            return httpx.Response(202, json=served)
+        if request.url.path == DEPLOYMENT:
+            return httpx.Response(200, json=deployment(
+                status="serving", endpoint_url=served["endpoint_url"], message=warning))
+        assert request.url.path == "/api/v1/models"
+        return httpx.Response(200, json={"items": [served], "total": 1})
+
+    c, _ = client(handler)
+    deployed = c.deploy_model("mdl-1", canary_weight=10)
+    assert deployed.serving and deployed.deployment_message == warning
+    listed = c.get_model("mdl-1")
+    assert listed.canary_weight == 10 and listed.deployment_reason == warning
+    result = c.wait_for_model_deployment("mdl-1", timeout=0)
+    assert result.serving and result.canary_weight == 10 and result.message == warning
+
+
 @pytest.mark.parametrize("weight", [-1, 101])
 def test_a_canary_weight_outside_0_to_100_is_rejected_before_sending(weight):
     c, seen = client(lambda request, n: httpx.Response(500))

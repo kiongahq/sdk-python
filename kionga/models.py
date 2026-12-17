@@ -254,7 +254,7 @@ class Model(BaseModel):
 
     @property
     def deployment_reason(self) -> str:
-        """Why the deployment failed or is waiting, when the gateway says."""
+        """The gateway message, including any warning on a successful deployment."""
         if self.deployment_message:
             return self.deployment_message
         extra = self.model_extra or {}

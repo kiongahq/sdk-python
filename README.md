@@ -228,18 +228,31 @@ new pods. On a Compose install it raises `ApplicationsNotConfiguredError`.
 
 ### Model and agent deployments
 
-`deploy_model(model_id, canary_weight=10)` returns as soon as the deployment is
-recorded. A weight of 1 to 99 serves this version beside the one already serving;
-0 or 100 replaces it. `model_deployment(model_id)` reads the live status:
-`pending`, then `serving` with `endpoint_url`, or `failed` with `message`.
+Before requesting a canary, check the raw `GET /api/v1/models` response.
+Gateways that advertise this capability return a top-level `canary_split`
+boolean. If the field is absent, confirm the runtime with the operator
+before passing a partial weight. A recorded weight alone cannot confirm
+that the gateway splits traffic.
+
+- **Compose** runs one server per model name. Deploying stops the previous
+  server before starting its replacement, so traffic may be interrupted.
+  The bundled manager does not split traffic. The gateway records
+  `canary_weight` for compatibility. Leave it at the default of 0.
+- **Kubernetes** supports weighted canaries. With a stable version serving,
+  set `canary_weight` to 1 through 99 to send that percentage of gateway
+  predictions to the new version once ready. Both 0 and 100 request full
+  replacement. The deployment starts in `pending` status.
+
+`model_deployment(model_id)` reads the deployment status and returns
+`endpoint_url` when serving. Check `message` for warnings even on success.
 `wait_for_model_deployment` waits for that outcome and raises
 `ModelDeploymentFailed` (also when the version is stopped, retired or rolled back)
 or `ModelDeploymentTimeout`:
 
 ```python
-client.deploy_model(model_id, canary_weight=10)
+client.deploy_model(model_id)  # Full deployment on either runtime.
 deployment = client.wait_for_model_deployment(model_id, timeout=600)
-print(deployment.endpoint_url, deployment.canary_weight)
+print(deployment.endpoint_url, deployment.canary_weight, deployment.message)
 ```
 
 `deploy_agent` takes `scaling={"metric": "requests", "target": 10}` (concurrent

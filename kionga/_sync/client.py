@@ -270,13 +270,16 @@ class KiongaClient(ApplicationsAPI, TeamsAPI, DataAPI, StreamingAPI):
         raise LookupError(f"model {model_id} not found")
 
     def deploy_model(self, model_id: str, *, canary_weight: int = 0) -> Model:
-        """Start serving the model. ``canary_weight`` (1 to 99) sends that percent
-        of traffic to this version beside the version already serving; 0 or 100
-        replaces it. A canary needs a serving stable version.
+        """Start serving the model. Check the runtime before requesting a canary.
 
-        On Kubernetes the gateway answers once the deployment is recorded:
-        ``deployment_status`` is ``pending`` until the server is up, then
-        ``serving`` with ``endpoint_url``, or ``failed`` with ``deployment_message``.
+        On Compose each deployment replaces the server for this model name.
+        The gateway records ``canary_weight`` but does not split traffic.
+
+        On Kubernetes a weight of 1 to 99 sends that percentage of traffic to
+        the new version once ready. A stable version must already be serving.
+        Both 0 and 100 request full replacement. The gateway initially returns
+        ``pending``, then reports ``serving`` with ``endpoint_url`` or ``failed``
+        with ``deployment_message``.
         Use ``wait_for_model_deployment`` to wait for the outcome.
         """
         if not 0 <= canary_weight <= 100:
